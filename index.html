@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daybook</title>
+<meta name="description" content="Homework, tests, to-dos, habits, goals, calendar and gym log in one place.">
+<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/gym.css">
+<script src="config.js"></script>
+<script>
+  // Apply the saved theme before first paint so there's no white flash in dark mode.
+  try { const t = JSON.parse(localStorage.getItem('daybook.planner') || '{}').settings?.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* first run */ }
+</script>
+</head>
+<body>
+<main id="view"><div class="splash"><img src="icons/icon.svg" alt=""><p>Daybook</p></div></main>
+<div id="wobar" hidden></div>
+<div id="rest" hidden></div>
+<button id="fab" aria-label="Add" hidden></button>
+<nav id="tabs" aria-label="Main"></nav>
+<section id="wo" hidden aria-label="Current workout"></section>
+<div id="layer"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+<input type="file" id="p-imp" accept="application/json,.json" hidden>
+<noscript><p style="padding:24px;font-family:sans-serif">Daybook needs JavaScript turned on.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
