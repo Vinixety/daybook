@@ -544,3 +544,7 @@ body.wo-open #fab { display: none; }
   .cday:hover { background: var(--hover); }
   .ev:hover { background: var(--hover); }
 }
+
+/* "Get the Android app" box in Settings (shown in Chrome on Android) */
+.note-box { background: var(--accent-bg); border-radius: 10px; padding: 12px 14px; margin: 2px 0 12px; }
+.note-box p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }

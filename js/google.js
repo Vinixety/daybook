@@ -1,6 +1,10 @@
 // Google sign-in (OAuth 2.0 for browser apps, redirect flow) and a small API helper.
 // No server: the browser gets a one-hour access token. When it runs out, the app quietly
 // asks Google for a new one (prompt=none), which only needs a quick redirect.
+// Inside the Android app, Google doesn't allow its sign-in page, so the app signs in through the
+// phone (Google Play services) and hands the page a token instead.
+import * as native from './native.js';
+
 const AUTH_KEY = 'daybook.auth', CID_KEY = 'daybook.clientId', SIL_KEY = 'daybook.silentAt', FLOW_KEY = 'daybook.oauth';
 export const SCOPES = [
   'openid', 'email', 'profile',
@@ -12,7 +16,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || 
 let auth = read();
 const write = () => { if (auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); };
 
-export const clientId = () => (window.DAYBOOK_CONFIG?.clientId || '').trim() || localStorage.getItem(CID_KEY) || '';
+export const clientId = () => native.isNative ? 'android' : (window.DAYBOOK_CONFIG?.clientId || '').trim() || localStorage.getItem(CID_KEY) || '';
 export const clientIdFromConfig = () => !!(window.DAYBOOK_CONFIG?.clientId || '').trim();
 export function setClientId(v) { v = String(v || '').trim(); if (v) localStorage.setItem(CID_KEY, v); else localStorage.removeItem(CID_KEY); }
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -23,6 +27,12 @@ export const missingScopes = () => auth?.missing || [];
 
 // status for the UI: none (not set up) · off (not connected) · ok · expired (needs a tap) · offline
 export function status() {
+  if (native.isNative) {
+    if (!auth?.email && !token()) return 'off';
+    if (token()) return 'ok';
+    if (!navigator.onLine) return 'offline';
+    return auth.blocked ? 'expired' : 'ok'; // a fresh token is one quiet call away
+  }
   if (!clientId()) return 'none';
   if (!auth?.email && !token()) return 'off';
   if (token()) return 'ok';
@@ -31,6 +41,7 @@ export function status() {
 }
 
 export function connect({ silent = false } = {}) {
+  if (native.isNative) return nativeAuth(!silent);
   const cid = clientId();
   if (!cid) return false;
   if (!navigator.onLine) return false;
@@ -47,6 +58,7 @@ export function connect({ silent = false } = {}) {
 
 // Ask for a fresh token without showing anything, at most every 10 minutes.
 export function shouldRefreshSilently() {
+  if (native.isNative) return !!auth?.email && !auth.blocked && navigator.onLine && !inflight && (!auth.token || auth.exp - Date.now() < 5 * 60e3);
   return !!clientId() && !!auth?.email && !token() && navigator.onLine && !auth.blocked
     && Date.now() - (+localStorage.getItem(SIL_KEY) || 0) > 10 * 60e3;
 }
@@ -78,6 +90,43 @@ export function handleRedirect() {
   return { ok: true, silent: flow.silent, fresh: !auth.email };
 }
 
+// ---------- inside the Android app ----------
+let inflight = null;
+const hooks = new Set();
+// Called after the app signs in: { ok, interactive, wasFresh } or { error }.
+export const onConnected = f => hooks.add(f);
+
+function nativeAuth(interactive) {
+  if (inflight) return inflight;
+  inflight = (async () => {
+    const r = await native.call('auth', { interactive }, interactive ? 600000 : 30000);
+    inflight = null;
+    if (r.error || !r.token) {
+      if (!interactive && r.error === 'consent_required' && auth) { auth.blocked = true; write(); }
+      if (interactive) hooks.forEach(f => f({ error: r.error || 'error' }));
+      return false;
+    }
+    const granted = r.granted || [];
+    const wasFresh = !token();
+    auth = {
+      ...(auth || {}),
+      token: r.token,
+      // Play services hands out cached tokens; treat them as short-lived and refresh early.
+      exp: Date.now() + 25 * 60e3,
+      missing: granted.length ? SCOPES.filter(s => s.startsWith('https://') && !granted.includes(s)) : [],
+      blocked: false,
+    };
+    if (r.email && !auth.email) auth.email = r.email;
+    write();
+    hooks.forEach(f => f({ ok: true, interactive, wasFresh }));
+    return true;
+  })();
+  return inflight;
+}
+if (native.isNative) {
+  setInterval(() => { if (document.visibilityState === 'visible' && shouldRefreshSilently()) nativeAuth(false); }, 60e3);
+}
+
 export async function loadProfile() {
   if (!token()) return;
   try {
@@ -91,13 +140,16 @@ export async function disconnect() {
   const t = auth?.token;
   auth = null; write();
   localStorage.removeItem(SIL_KEY);
+  if (native.isNative) { await native.call('signout', { token: t || '' }, 20000); return; }
   if (t) try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); } catch { /* offline */ }
 }
 
 export class ApiError extends Error { constructor(code, msg) { super(msg || String(code)); this.code = code; } }
 
-export async function api(url, { method = 'GET', json, body, headers = {} } = {}) {
-  const t = token();
+export async function api(url, opts = {}, retried = false) {
+  const { method = 'GET', json, body, headers = {} } = opts;
+  let t = token();
+  if (!t && native.isNative && auth?.email && !auth.blocked && navigator.onLine) { await nativeAuth(false); t = token(); }
   if (!t) throw new ApiError('auth', 'Not signed in');
   let res;
   try {
@@ -107,7 +159,14 @@ export async function api(url, { method = 'GET', json, body, headers = {} } = {}
       body: json ? JSON.stringify(json) : body,
     });
   } catch { throw new ApiError('network', 'You seem to be offline'); }
-  if (res.status === 401) { if (auth) { auth.token = null; auth.exp = 0; write(); } throw new ApiError('auth', 'Google sign-in expired'); }
+  if (res.status === 401) {
+    if (auth) { auth.token = null; auth.exp = 0; write(); }
+    if (native.isNative && !retried) {
+      native.send('clear', { token: t });
+      if (await nativeAuth(false)) return api(url, opts, true);
+    }
+    throw new ApiError('auth', 'Google sign-in expired');
+  }
   if (!res.ok) {
     let j = null;
     try { j = await res.json(); } catch { /* not json */ }

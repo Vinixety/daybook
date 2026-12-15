@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daybook</string>
+    <string name="w_today">Today</string>
+    <string name="w_today_desc">Today\'s goals, what\'s due and your habits. Tick things off right from the home screen.</string>
+    <string name="w_habits">Habits</string>
+    <string name="w_habits_desc">Tap a habit to check it off for today.</string>
+    <string name="w_test">Next test</string>
+    <string name="w_test_desc">Countdown to your next test.</string>
+    <string name="sc_new">New task</string>
+    <string name="sc_new_long">Add homework, a test or a to-do</string>
+    <string name="sc_cal">Calendar</string>
+    <string name="sc_gym">Start workout</string>
+</resources>

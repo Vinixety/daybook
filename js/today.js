@@ -2,12 +2,13 @@
 import * as store from './store.js';
 import * as google from './google.js';
 import { app } from './app.js';
+import * as native from './native.js';
 import { taskRow, byDue, isOver, editTask } from './tasks.js';
 import { carryCard, dailiesCard, habitsToday, goalsMini } from './goals.js';
 import { useEvents, scheduleList } from './calendar.js';
 import { esc, ic, today, addYmd, diffDays, dayStart, fmtMin, plural, parseYmd, hm } from './util.js';
 
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = () => native.isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 function welcome() {
   const S = store.S();

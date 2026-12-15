@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new" android:enabled="true" android:icon="@drawable/sc_new" android:shortcutShortLabel="@string/sc_new" android:shortcutLongLabel="@string/sc_new_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vinixety.daybook" android:targetClass="io.github.vinixety.daybook.MainActivity" android:data="daybook://open/%23new" />
+    </shortcut>
+    <shortcut android:shortcutId="calendar" android:enabled="true" android:icon="@drawable/sc_cal" android:shortcutShortLabel="@string/sc_cal">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vinixety.daybook" android:targetClass="io.github.vinixety.daybook.MainActivity" android:data="daybook://open/%23calendar" />
+    </shortcut>
+    <shortcut android:shortcutId="gym" android:enabled="true" android:icon="@drawable/sc_gym" android:shortcutShortLabel="@string/sc_gym">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vinixety.daybook" android:targetClass="io.github.vinixety.daybook.MainActivity" android:data="daybook://open/%23gym%2Fstart" />
+    </shortcut>
+</shortcuts>

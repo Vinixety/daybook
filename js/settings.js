@@ -9,10 +9,12 @@ import { classRows } from './classes.js';
 import { REM_LABEL, TYPES } from './tasks.js';
 import { $, esc, ic, hm, today, timeStr, dateStr, ymd } from './util.js';
 import { sheet, ask, toast } from './ui.js';
+import * as native from './native.js';
 
 export const VERSION = '1.0.0';
 const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = () => native.isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isAndroid = /Android/i.test(navigator.userAgent);
 const sw = (act, on, label, extra = '') => `<button class="sw" role="switch" aria-checked="${!!on}" data-act="${act}" ${extra} aria-label="${esc(label)}"></button>`;
 const daysText = ds => !ds?.length ? 'Off' : ds.length === 7 ? 'Every day' : ds.join() === '1,2,3,4,5' ? 'Weekdays' : ds.join() === '0,6' ? 'Weekends' : [...ds].sort().map(d => DAYN[d]).join(', ');
 
@@ -79,10 +81,16 @@ function look() {
 }
 
 function appCard() {
+  if (native.isNative) {
+    return `<section class="card set-card" id="app"><h2>${ic('dl')} The Android app</h2>
+      <p class="mute">You’re using the Daybook app. Add widgets to your home screen: touch and hold an empty spot, tap <b>Widgets</b>, then <b>Daybook</b>. There are three: <b>Today</b>, <b>Habits</b> and <b>Next test</b>.</p>
+      <div class="set-row"><span>Version ${VERSION}</span><button class="btn sm" data-act="update">${ic('sync')} Check for update</button></div></section>`;
+  }
+  const apk = isAndroid ? `<div class="note-box"><p><b>Want widgets on your home screen?</b> Get the Daybook Android app. It’s the same Daybook, plus widgets for today, habits and your next test.</p><a class="btn primary" href="download/Daybook.apk" download>${ic('dl')} Get the Android app</a></div>` : '';
   const how = app.installEvt ? `<button class="btn primary" data-act="install">${ic('dl')} Install Daybook</button>`
     : standalone() ? '<p class="mute">Installed. Daybook opens from your home screen or app list.</p>'
     : '<p class="mute"><b>Android (Chrome):</b> menu ⋮ → <b>Add to Home screen</b> → Install.<br><b>Windows (Chrome or Edge):</b> the install icon at the right of the address bar, or menu → <b>Install Daybook</b>.</p>';
-  return `<section class="card set-card" id="app"><h2>${ic('dl')} Install the app</h2>${how}
+  return `<section class="card set-card" id="app"><h2>${ic('dl')} Install the app</h2>${apk}${how}
     <div class="set-row"><span>Version ${VERSION}</span><button class="btn sm" data-act="update">${ic('sync')} Check for update</button></div></section>`;
 }
 
@@ -140,7 +148,8 @@ function editReminder(id) {
 }
 
 // ---------- backup / restore ----------
-function download(name, text) {
+async function download(name, text) {
+  if (native.isNative) { if (await native.saveFile(name, text, 'application/json')) toast('Backup saved'); return; }
   const blob = new Blob([text], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click();

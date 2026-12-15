@@ -9,8 +9,9 @@ import * as cal from './calendar.js';
 import * as todayV from './today.js';
 import * as settings from './settings.js';
 import * as classes from './classes.js';
+import * as native from './native.js';
 import { app } from './app.js';
-import { $, $$, esc, ic, today } from './util.js';
+import { $, $$, esc, ic, today, debounce } from './util.js';
 import { closeAllSheets, anySheet, menu, toast } from './ui.js';
 
 const TABS = [['today', 'Today', 'sun'], ['tasks', 'Tasks', 'tasks'], ['calendar', 'Calendar', 'cal'], ['goals', 'Goals', 'target'], ['gym', 'Gym', 'gym']];
@@ -23,11 +24,13 @@ if (back?.error && !back.silent && back.error !== 'state') setTimeout(() => toas
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 
 // ---------- theme ----------
+let lastDark = null;
 function applyTheme() {
   const t = store.S().theme, root = document.documentElement;
   if (t === 'light' || t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
   const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   $$('meta[name=theme-color]').forEach(m => m.setAttribute('content', dark ? '#191919' : '#f7f7f5'));
+  if (native.isNative && lastDark !== dark) { lastDark = dark; native.send('theme', { dark, bg: dark ? '#191919' : '#f7f7f5' }); }
 }
 
 // ---------- header shared by every tab ----------
@@ -62,6 +65,11 @@ function route() {
   let { tab, sub } = parse();
   if (tab === 'new') { history.replaceState(null, '', '#tasks'); tab = 'tasks'; sub = ''; setTimeout(() => tasks.editTask(null), 60); }
   if (tab === 'gym' && sub === 'start') { history.replaceState(null, '', '#gym'); sub = ''; setTimeout(() => gym.start(), 60); }
+  if (tab === 'task') { // from a widget: open one task
+    const id = sub;
+    history.replaceState(null, '', '#tasks'); tab = 'tasks'; sub = '';
+    setTimeout(() => { if (store.byId('items', id)) tasks.editTask(id); else toast('That item was deleted'); }, 60);
+  }
   if (!TABS.some(t => t[0] === tab) && tab !== 'settings') tab = 'today';
   const moved = app.tab !== tab || app.sub !== sub;
   if (moved && app.tab !== 'settings') app.prev = location.hash && tab === 'settings' ? `#${app.tab}${app.sub ? '/' + app.sub : ''}` : app.prev;
@@ -125,6 +133,19 @@ document.addEventListener('input', e => { tasks.onInput(e); });
 document.addEventListener('change', e => { settings.onChange(e); });
 document.addEventListener('submit', e => { goals.onSubmit(e) || settings.onSubmit(e); });
 
+// ---------- the Android app: widgets share the planner ----------
+// The app keeps its own copy for the home-screen widgets. Ticks made on a widget come back here.
+async function pullNative() {
+  const r = await native.call('pull', {}, 10000);
+  if (!r.doc) return false;
+  let other;
+  try { other = typeof r.doc === 'string' ? JSON.parse(r.doc) : r.doc; } catch { return false; }
+  const changed = store.adopt(store.merge(store.P, other));
+  if (changed) sync.schedule(800);
+  return changed;
+}
+const publishNative = debounce(() => native.send('publish', { doc: JSON.stringify(store.P) }), 400);
+
 // ---------- boot ----------
 async function boot() {
   applyTheme();
@@ -136,8 +157,26 @@ async function boot() {
   store.onChange(opts => {
     applyTheme();
     if (!opts.remote) sync.schedule();
+    if (native.isNative) publishNative();
     renderSoon(opts);
   });
+  if (native.isNative) {
+    await pullNative().catch(() => {});
+    publishNative();
+    native.onEvent(m => { if (m.t === 'changed') pullNative(); });
+    google.onConnected(async e => {
+      if (e.error) {
+        toast(e.error === 'access_denied' ? 'Google sign-in was cancelled'
+          : e.error === 'developer_error' ? 'Google sign-in isn’t set up for the Android app yet (see ANDROID.md)'
+          : `Google sign-in failed (${e.error})`);
+        return;
+      }
+      if (e.interactive || !google.user()?.email) await google.loadProfile();
+      if (e.interactive) toast('Google connected');
+      if (e.interactive || e.wasFresh) { sync.run(); renderSoon(); }
+    });
+    if (google.shouldRefreshSilently()) google.connect({ silent: true }); // the hook above syncs once it's back
+  }
   gym.init({ onSave: () => sync.schedule(), isActive: () => app.tab === 'gym', render: () => renderSoon() });
   addEventListener('hashchange', route);
   route();
@@ -154,6 +193,7 @@ async function boot() {
   render();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    if (native.isNative) pullNative().catch(() => {});
     if (google.token()) sync.run();
     else if (google.shouldRefreshSilently() && !anySheet() && !typing() && !document.body.classList.contains('wo-open')) google.connect({ silent: true });
     renderSoon();
@@ -178,7 +218,7 @@ async function boot() {
 }
 
 // ---------- go ----------
-if (!back && google.shouldRefreshSilently()) {
+if (!native.isNative && !back && google.shouldRefreshSilently()) {
   $('#view').innerHTML = '<div class="splash"><img src="icons/icon.svg" alt=""><p>Syncing…</p></div>';
   google.connect({ silent: true });
 } else boot();

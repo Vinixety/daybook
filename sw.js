@@ -1,11 +1,11 @@
 // Daybook service worker: loads instantly and works offline.
 // Bump VERSION whenever app files change so installed copies pick up the update.
-const VERSION = 'daybook-v2';
+const VERSION = 'daybook-v3';
 const FONTS = 'daybook-fonts';
 const SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'css/gym.css',
   'js/main.js', 'js/app.js', 'js/util.js', 'js/ui.js', 'js/store.js', 'js/google.js', 'js/sync.js', 'js/gcal.js',
-  'js/tasks.js', 'js/classes.js', 'js/goals.js', 'js/calendar.js', 'js/today.js', 'js/settings.js', 'js/gym.js', 'js/gym-data.js',
+  'js/tasks.js', 'js/classes.js', 'js/goals.js', 'js/calendar.js', 'js/today.js', 'js/settings.js', 'js/gym.js', 'js/gym-data.js', 'js/native.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];
 
@@ -27,6 +27,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
+    // The Android app download and its source code are never cached here.
+    if (/\/(download|android)\//.test(url.pathname)) return;
     // Stale-while-revalidate: answer from cache at once, refresh in the background.
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);

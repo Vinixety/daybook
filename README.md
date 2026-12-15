@@ -48,7 +48,7 @@ When you're signed in, everything is saved in a hidden app-data folder in your G
    2. Under **Build and deployment**, choose **Deploy from a branch**, then **`main`**, then **`/ (root)`**.
 2. Do the one-time Google setup in **[SETUP.md](SETUP.md)** (about 10 minutes). Then put the Client ID in `config.js`.
 3. Install the app:
-   - **Pixel / Android:** open the site in Chrome, then tap ⋮ → **Install app**.
+   - **Pixel / Android:** install the Android app, which adds home-screen widgets. See **[ANDROID.md](ANDROID.md)**. It needs one more small Google step. Without widgets, open the site in Chrome and tap ⋮ → **Install app** instead.
    - **Windows:** open the site in Chrome or Edge, then click the install icon in the address bar.
 
 ### Moving over from Liftbook
@@ -58,7 +58,7 @@ When you're signed in, everything is saved in a hidden app-data folder in your G
 
 ## For developers
 
-Daybook is plain HTML, CSS and JavaScript modules. There is no build step and nothing to install.
+Daybook is plain HTML, CSS and JavaScript modules. There is no build step and nothing to install. The Android app in `android/` is a Kotlin wrapper around the website that adds the widgets; [ANDROID.md](ANDROID.md) explains how to build it.
 
 To run it locally:
 
@@ -83,3 +83,5 @@ Then open <http://localhost:8080>. Google sign-in only works from an origin you'
 | `js/gym.js`, `js/gym-data.js` | The gym log (from Liftbook) and its exercise library |
 | `css/app.css`, `css/gym.css` | Styles |
 | `sw.js` | Offline cache. Bump `VERSION` when you deploy changes |
+| `js/native.js` | The bridge to the Android app (only used inside it) |
+| `android/`, `download/Daybook.apk` | The Android app and its signed build |

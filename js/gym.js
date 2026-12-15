@@ -2,6 +2,7 @@
 // Same features as Liftbook; storage and sync go through Daybook (Google Drive), and the look matches the planner.
 import D from './gym-data.js';
 import { sheet, ask, menu, toast } from './ui.js';
+import * as native from './native.js';
 
 // ---------- helpers ----------
 const KEY = 'daybook.gym', OLD_KEY = 'liftbook.v1';
@@ -28,7 +29,7 @@ const weekStart = d => { const x = dayStart(d); x.setDate(x.getDate() - (x.getDa
 const fmtBig = n => n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString();
 const e1rm = (w, r) => !r ? 0 : r === 1 ? w : w * (1 + r / 30);
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = () => native.isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 const P = {
   plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
@@ -352,6 +353,7 @@ function alarm() {
   });
 }
 async function wake(on) {
+  if (native.isNative) { native.send('awake', { on: !!(on && S.settings.wake) }); return; }
   try {
     if (on && S.settings.wake && 'wakeLock' in navigator && document.visibilityState === 'visible') {
       if (!wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
@@ -900,6 +902,7 @@ function render() { if (hooks.isActive()) hooks.render(); else renderWobar(); }
 
 // ---------- data import/export ----------
 async function saveFile(name, text, type) {
+  if (native.isNative) { if (await native.saveFile(name, text, type)) toast('Saved'); return; }
   const blob = new Blob([text], { type });
   try {
     const file = new File([blob], name, { type });
