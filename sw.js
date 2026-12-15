@@ -1,6 +1,6 @@
 // Daybook service worker: loads instantly and works offline.
 // Bump VERSION whenever app files change so installed copies pick up the update.
-const VERSION = 'daybook-v1';
+const VERSION = 'daybook-v2';
 const FONTS = 'daybook-fonts';
 const SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'css/gym.css',
