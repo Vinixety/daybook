@@ -10,8 +10,9 @@ import { REM_LABEL, TYPES } from './tasks.js';
 import { $, esc, ic, hm, today, timeStr, dateStr, ymd } from './util.js';
 import { sheet, ask, toast } from './ui.js';
 import * as native from './native.js';
+import * as treats from './treats.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const standalone = () => native.isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isAndroid = /Android/i.test(navigator.userAgent);
@@ -107,7 +108,7 @@ export function vSettings(sub) {
   return `${app.header('Settings', { back: true })}
     ${account()}
     <section class="card set-card" id="classes"><h2>${ic('cap')} Classes & teachers</h2><div class="list">${classRows()}</div><button class="btn wide" data-act="cls-new">${ic('plus')} Add a class</button></section>
-    ${reminders()}${taskReminders()}${calendarCard()}${look()}${appCard()}${dataCard()}
+    ${reminders()}${treats.treatSettings()}${taskReminders()}${calendarCard()}${look()}${appCard()}${dataCard()}
     <p class="foot-note">Daybook ${VERSION} · Made for one student, with the gym log from Liftbook</p>`;
 }
 
@@ -203,6 +204,7 @@ export const ACT = {
 };
 
 export function onChange(e) {
+  if (treats.onSettingsChange(e)) return;
   const id = e.target.id;
   if (id === 'st-eve') store.setSettings({ eveTime: e.target.value || '19:00' });
   if (id === 'st-morn') store.setSettings({ mornTime: e.target.value || '07:00' });
@@ -211,6 +213,7 @@ export function onChange(e) {
   if (id === 'p-imp') { restoreFile(e.target.files[0]); e.target.value = ''; }
 }
 export function onSubmit(e) {
+  if (treats.onSettingsSubmit(e)) return true;
   if (e.target.id !== 'cid-form') return false;
   e.preventDefault();
   const v = $('#cid').value.trim();

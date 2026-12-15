@@ -33,6 +33,7 @@ object Palette {
     val accentBg = ColorProvider(day = Color(0xFFE7F1FB), night = Color(0xFF1E3248))
     val red = ColorProvider(day = Color(0xFFD44C47), night = Color(0xFFFF7369))
     val orange = ColorProvider(day = Color(0xFFD9730D), night = Color(0xFFFFA344))
+    val treatBg = ColorProvider(day = Color(0xFFFBF3DB), night = Color(0xFF413924))
     val white = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFFFFFFFF))
 
     /** Soft tag colours for classes, as in the app (.t-* classes). */

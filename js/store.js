@@ -1,11 +1,11 @@
-// Planner data: tasks, classes, habits, daily goals, big goals and reminders.
+// Planner data: tasks, classes, habits, daily goals, big goals, reminders and treats.
 // Kept on the device (localStorage) and merged with the copy in Google Drive item by item:
 // every record has an id and `u` (last-changed time); deletions stay as tombstones (`del`) for a while
 // so they reach his other devices.
 import { uid, today, DAY } from './util.js';
 
 const KEY = 'daybook.planner';
-export const COLS = ['items', 'classes', 'habits', 'checks', 'dailies', 'goals', 'reminders'];
+export const COLS = ['items', 'classes', 'habits', 'checks', 'dailies', 'goals', 'reminders', 'treats'];
 const SEED = '2026-12-14';
 
 function weekStartDefault() {
@@ -23,13 +23,25 @@ export const DEFAULT_SETTINGS = () => ({
   eventCal: 'primary', daybookCal: '', calShow: {}, showTasksOnCal: true,
   remDefaults: { todo: [], homework: ['evening'], test: ['week', 'evening'], event: ['evening'] },
   welcomeDone: false,
+  treats: TREAT_DEFAULTS(),
 });
+
+// Treats: something small to look forward to each day. Times are per weekday (0 = Sunday).
+// School ends at 4; gym on Mon, Wed and Fri (Wed after ASAs, home about 6).
+export const TREAT_DEFAULTS = () => ({
+  times: { 0: '15:00', 1: '17:30', 2: '16:30', 3: '18:00', 4: '16:30', 5: '17:30', 6: '15:00' },
+  gym: [1, 3, 5],
+  gymIdea: 'Snack or reward drink',
+  ideas: ['An episode of my show', 'Gaming', 'Hang out with a friend', 'Favourite snack', 'Bubble tea', 'A movie', 'Order food in', 'New music, headphones on'],
+});
+// The weekly nudge to plan them (Sundays, 6 pm). Added once to existing planners too.
+const TREAT_REM = { id: 'seed-treats-rem', title: 'Plan this week’s treats', icon: '🎉', time: '18:00', dur: 15, days: [0], on: true, start: '2026-12-20', u: 0 };
 
 export function fresh() {
   return {
     v: 1, updated: 0,
-    settings: DEFAULT_SETTINGS(),
-    items: [], classes: [], checks: [], dailies: [], goals: [],
+    settings: { ...DEFAULT_SETTINGS(), seededTreats: true },
+    items: [], classes: [], checks: [], dailies: [], goals: [], treats: [],
     habits: [
       { id: 'seed-read', name: 'Read', kind: 'amount', target: 20, unit: 'min', step: 5, color: 'blue', note: '', goalId: '', created: SEED, u: 0 },
       { id: 'seed-journal', name: 'Journal & check in', kind: 'daily', target: 1, note: 'In my notebook', color: 'purple', goalId: '', created: SEED, u: 0 },
@@ -37,6 +49,7 @@ export function fresh() {
     ],
     reminders: [
       { id: 'seed-apbio-rem', title: 'Study AP Biology', time: '19:00', dur: 30, days: [0, 1, 2, 3, 4, 5, 6], on: true, start: SEED, u: 0 },
+      { ...TREAT_REM },
     ],
   };
 }
@@ -48,10 +61,16 @@ export function normalize(d) {
   out.settings = { ...f.settings, ...(d.settings || {}) };
   out.settings.remDefaults = { ...f.settings.remDefaults, ...(d.settings?.remDefaults || {}) };
   if (!out.settings.calShow || typeof out.settings.calShow !== 'object') out.settings.calShow = {};
+  const td = TREAT_DEFAULTS(), t = d.settings?.treats && typeof d.settings.treats === 'object' ? d.settings.treats : {};
+  out.settings.treats = { ...td, ...t, times: { ...td.times, ...(t.times || {}) }, gym: Array.isArray(t.gym) ? t.gym : td.gym, ideas: Array.isArray(t.ideas) ? t.ideas : td.ideas };
   const cut = Date.now() - 120 * DAY;
   for (const c of COLS) {
     if (!Array.isArray(out[c])) out[c] = f[c];
     out[c] = out[c].filter(x => x && typeof x === 'object' && x.id && !(x.del && (x.u || 0) < cut));
+  }
+  if (!d.settings?.seededTreats) {
+    if (!out.reminders.some(r => r.id === TREAT_REM.id)) out.reminders = [...out.reminders, { ...TREAT_REM }];
+    out.settings.seededTreats = true;
   }
   return out;
 }
@@ -90,6 +109,8 @@ export function merge(a, b) {
     for (const x of b[c]) { const y = m.get(x.id); if (!y || (x.u || 0) > (y.u || 0)) m.set(x.id, x); }
     out[c] = [...m.values()];
   }
+  // Anything newer versions add at the top level survives a merge in an older copy.
+  for (const k of Object.keys(b)) if (!(k in out)) out[k] = b[k];
   out.updated = Math.max(a.updated || 0, b.updated || 0);
   return normalize(out);
 }

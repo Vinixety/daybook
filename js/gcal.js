@@ -6,6 +6,7 @@
 //  - Other tasks with a reminder get a short "⏰" event at the reminder time on a separate
 //    "Daybook reminders" calendar.
 //  - Daily reminders (e.g. Study AP Biology) are repeating events on that same calendar.
+//  - Treats (something to look forward to) are events on his main calendar, with a notification.
 // Event ids are derived from the task id, so two devices can never create duplicates.
 import * as store from './store.js';
 import { api, token } from './google.js';
@@ -18,6 +19,7 @@ const hex = s => [...new TextEncoder().encode(s)].map(b => b.toString(16).padSta
 export const REM_KEYS = ['morning', 'evening', '3days', 'week', 'hour', 'custom'];
 const evId = (itemId, part) => 'db' + hex(itemId) + part; // only 0-9 a-v allowed in event ids
 export const isItemEvent = id => /^db[0-9a-f]+m0$/.test(id || '');
+export const isTreatEvent = id => /^dt[0-9a-f]+$/.test(id || '');
 
 // ---------- calendars ----------
 const CALS_KEY = 'daybook.cals';
@@ -153,13 +155,24 @@ function remEvent(it, r) {
     extendedProperties: { private: { daybook: it.id } },
   };
 }
+function treatEvent(t) {
+  if (t.del || !t.date || !(t.title || '').trim()) return null;
+  const s = atTime(t.date, t.time || '16:30'), e = new Date(+s + (t.dur || 60) * 60e3);
+  return {
+    summary: `${t.done ? '✓ ' : ''}🎉 ${t.title.trim()}`, description: 'Something to look forward to. Planned in Daybook.',
+    start: { dateTime: s.toISOString(), timeZone: tz() }, end: { dateTime: e.toISOString(), timeZone: tz() },
+    reminders: { useDefault: false, overrides: t.done ? [] : [{ method: 'popup', minutes: 0 }] },
+    colorId: '5', transparency: 'transparent',
+    extendedProperties: { private: { daybook: t.id } },
+  };
+}
 const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 function dailyEvent(r) {
   if (r.del || !r.on || !r.days?.length) return null;
   const s = atTime(r.start || ymd(new Date()), r.time), e = new Date(+s + (r.dur || 30) * 60e3);
   const wall = d => `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`;
   return {
-    summary: `📚 ${r.title}`, description: 'Daily reminder from Daybook. Change or turn it off in Daybook → Settings.',
+    summary: `${r.icon || '📚'} ${r.title}`, description: 'Daily reminder from Daybook. Change or turn it off in Daybook → Settings.',
     start: { dateTime: wall(s), timeZone: tz() }, end: { dateTime: wall(e), timeZone: tz() },
     recurrence: [r.days.length === 7 ? 'RRULE:FREQ=DAILY' : `RRULE:FREQ=WEEKLY;BYDAY=${[...r.days].sort().map(d => DAYS[d]).join(',')}`],
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }, transparency: 'transparent',
@@ -232,6 +245,17 @@ export async function reconcile() {
         if ((pv?.h || 'none') === hh || (hh === 'none' && !pv)) return;
         jobs.push({ key: rk, h: hh, rem: true, run: async c => { if (b) await upsert(c, evId(it.id, 'r' + i), b); else await deleteEvent(c, evId(it.id, 'r' + i)); } });
       });
+    }
+    for (const t of store.P.treats) {
+      // On his main calendar, like tests. Never created after the fact.
+      const tk = `t:${t.id}`, body = treatEvent(t), cal = S.eventCal || 'primary', prev = sent[tk];
+      const h = body ? JSON.stringify([cal, body]) : 'none';
+      if ((prev?.h || 'none') === h || (h === 'none' && !prev)) continue;
+      if (body && !prev && +new Date(body.end.dateTime) < now) continue;
+      jobs.push({ key: tk, h, cal, run: async () => {
+        if (prev?.cal && prev.cal !== cal && prev.h !== 'none') await deleteEvent(prev.cal, 'dt' + hex(t.id));
+        if (body) await upsert(cal, 'dt' + hex(t.id), body); else await deleteEvent(prev?.cal || cal, 'dt' + hex(t.id));
+      } });
     }
     for (const r of store.P.reminders) {
       const dk = `d:${r.id}`, b = dailyEvent(r), hh = b ? JSON.stringify(b) : 'none', pv = sent[dk];

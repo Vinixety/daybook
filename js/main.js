@@ -11,6 +11,7 @@ import * as settings from './settings.js';
 import * as classes from './classes.js';
 import * as native from './native.js';
 import { signInProblem } from './signin-help.js';
+import * as treats from './treats.js';
 import { app } from './app.js';
 import { $, $$, esc, ic, today, debounce } from './util.js';
 import { closeAllSheets, anySheet, menu, toast } from './ui.js';
@@ -66,6 +67,7 @@ function route() {
   let { tab, sub } = parse();
   if (tab === 'new') { history.replaceState(null, '', '#tasks'); tab = 'tasks'; sub = ''; setTimeout(() => tasks.editTask(null), 60); }
   if (tab === 'gym' && sub === 'start') { history.replaceState(null, '', '#gym'); sub = ''; setTimeout(() => gym.start(), 60); }
+  if (tab === 'treats') { history.replaceState(null, '', '#today'); tab = 'today'; sub = ''; setTimeout(() => treats.planWeek(), 60); }
   if (tab === 'task') { // from a widget: open one task
     const id = sub;
     history.replaceState(null, '', '#tasks'); tab = 'tasks'; sub = '';
@@ -113,12 +115,13 @@ function fab() {
 
 // ---------- actions (data-act) ----------
 const ACT = {
-  ...tasks.ACT, ...goals.ACT, ...cal.ACT, ...todayV.ACT, ...settings.ACT, ...classes.ACT,
+  ...tasks.ACT, ...goals.ACT, ...cal.ACT, ...todayV.ACT, ...settings.ACT, ...classes.ACT, ...treats.ACT,
   'close': t => t.closest('.sheet-wrap')?._close(),
   'back': () => app.go(app.prev || '#today'),
   'google-connect': () => {
     if (!google.clientId()) { app.go('#settings'); return; }
     if (!navigator.onLine) { toast('You’re offline'); return; }
+    if (native.isNative) toast('Opening Google sign-in…');
     google.connect();
   },
   'sync-now': () => { if (google.token()) { cal.refreshEvents(); sync.run(); } else ACT['google-connect'](); },
@@ -173,7 +176,7 @@ async function boot() {
     });
     if (google.shouldRefreshSilently()) google.connect({ silent: true }); // the hook above syncs once it's back
   }
-  gym.init({ onSave: () => sync.schedule(), isActive: () => app.tab === 'gym', render: () => renderSoon() });
+  gym.init({ onSave: () => sync.schedule(), isActive: () => app.tab === 'gym', render: () => renderSoon(), onFinish: () => treats.afterWorkout() });
   addEventListener('hashchange', route);
   route();
   if (gym.migrated) setTimeout(() => toast('Your Liftbook workouts are now in the Gym tab'), 700);

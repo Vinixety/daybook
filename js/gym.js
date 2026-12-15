@@ -103,7 +103,7 @@ function load() {
   return fresh();
 }
 let S = load(), saveT = 0, saveWarned = false;
-const hooks = { onSave: () => {}, isActive: () => false, render: () => {} };
+const hooks = { onSave: () => {}, isActive: () => false, render: () => {}, onFinish: () => {} };
 function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
 if (migrated) persistLocal();
 function writeLocal() {
@@ -460,6 +460,7 @@ async function finishWorkout() {
   S.active = null; S.rest = null; ui.woOpen = false;
   save(true); wake(false); renderWO(); renderRest(); render();
   showSummary(rec, edited);
+  if (!edited) hooks.onFinish();
 }
 function discardWorkout() { S.active = null; S.rest = null; ui.woOpen = false; save(true); wake(false); renderWO(); renderRest(); render(); }
 function summaryText(w) {

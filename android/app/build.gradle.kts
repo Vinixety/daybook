@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.vinixety.daybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         buildConfigField("String", "WEB_URL", "\"https://vinixety.github.io/daybook/\"")
         buildConfigField("String", "WEB_ORIGIN", "\"https://vinixety.github.io\"")
     }

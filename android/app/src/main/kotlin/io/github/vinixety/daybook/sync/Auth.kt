@@ -126,5 +126,6 @@ object Auth {
 suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
     addOnSuccessListener { c.resume(it) }
     addOnFailureListener { c.resumeWith(kotlin.Result.failure(it)) }
-    addOnCanceledListener { c.cancel() }
+    // A cancelled Play services task is reported as a failure, so a sign-in never ends silently.
+    addOnCanceledListener { c.resumeWith(kotlin.Result.failure(IllegalStateException("Google cancelled the request"))) }
 }

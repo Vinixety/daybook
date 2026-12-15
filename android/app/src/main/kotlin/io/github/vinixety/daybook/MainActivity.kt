@@ -62,7 +62,9 @@ class MainActivity : ComponentActivity() {
     private var saveJob: Triple<String, String, String>? = null // id, data, mime
 
     private val authLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
-        val id = authId ?: return@registerForActivityResult
+        // If Android rebuilt this screen while Google's was open, the request id is gone: the answer
+        // still goes to the page, as an event, instead of being dropped.
+        val id = authId ?: ""
         authId = null
         when (val a = Auth.fromIntent(this, res.resultCode, res.data)) {
             is Auth.Result.Token -> deliverToken(id, a)
@@ -122,6 +124,7 @@ class MainActivity : ComponentActivity() {
             WebViewCompat.addWebMessageListener(web, "DaybookNative", setOf(BuildConfig.WEB_ORIGIN)) { _, message, origin, isMainFrame, proxy ->
                 if (isMainFrame && origin.toString().trimEnd('/') == BuildConfig.WEB_ORIGIN) {
                     reply = proxy
+                    flushOutbox()
                     onMessage(message)
                 }
             }
@@ -134,6 +137,8 @@ class MainActivity : ComponentActivity() {
                 openExternal(request.url)
                 return true
             }
+
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) { reply = null }
 
             override fun onPageFinished(view: WebView, url: String) { loaded = true }
 
@@ -226,14 +231,19 @@ class MainActivity : ComponentActivity() {
 
     private fun authorize(id: String, interactive: Boolean) {
         lifecycleScope.launch {
-            when (val r = Auth.authorize(this@MainActivity)) {
-                is Auth.Result.Token -> deliverToken(id, r)
-                is Auth.Result.NeedsUser ->
-                    if (interactive) {
-                        authId = id
-                        authLauncher.launch(IntentSenderRequest.Builder(r.intent.intentSender).build())
-                    } else send(msg("auth", id).put("error", "consent_required"))
-                is Auth.Result.Failed -> authFailed(id, r)
+            try {
+                when (val r = Auth.authorize(this@MainActivity)) {
+                    is Auth.Result.Token -> deliverToken(id, r)
+                    is Auth.Result.NeedsUser ->
+                        if (interactive) {
+                            authId = id
+                            authLauncher.launch(IntentSenderRequest.Builder(r.intent.intentSender).build())
+                        } else send(msg("auth", id).put("error", "consent_required"))
+                    is Auth.Result.Failed -> authFailed(id, r)
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                authFailed(id, Auth.Result.Failed("error", e.message ?: e.javaClass.simpleName))
             }
         }
     }
@@ -275,9 +285,20 @@ class MainActivity : ComponentActivity() {
 
     private fun msg(t: String, id: String) = JSONObject().put("t", t).apply { if (id.isNotEmpty()) put("id", id) }
 
+    // Sign-in answers wait here while the page is (re)loading, so none is lost.
+    private val outbox = ArrayDeque<JSONObject>()
+
     private fun send(o: JSONObject) {
-        val r = reply ?: return
+        val r = reply
+        if (r == null) {
+            if (o.optString("t") == "auth") outbox.addLast(o)
+            return
+        }
         runCatching { r.postMessage(o.toString()) }
+    }
+
+    private fun flushOutbox() {
+        while (outbox.isNotEmpty() && reply != null) send(outbox.removeFirst())
     }
 
     // ---------- helpers ----------

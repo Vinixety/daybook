@@ -6,6 +6,8 @@ import * as native from './native.js';
 import { taskRow, byDue, isOver, editTask } from './tasks.js';
 import { carryCard, dailiesCard, habitsToday, goalsMini } from './goals.js';
 import { useEvents, scheduleList } from './calendar.js';
+import { treatCard, editTreat, treatOn } from './treats.js';
+import { isTreatEvent } from './gcal.js';
 import { esc, ic, today, addYmd, diffDays, dayStart, fmtMin, plural, parseYmd, hm } from './util.js';
 
 const standalone = () => native.isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -64,7 +66,7 @@ function testsSection() {
 
 function scheduleSection() {
   if (!google.everConnected() && !google.token()) return '';
-  const t = today(), evs = useEvents(t, addYmd(t, 6)).filter(e => e.startDay <= t && e.endDay >= t);
+  const t = today(), evs = useEvents(t, addYmd(t, 6)).filter(e => e.startDay <= t && e.endDay >= t && !isTreatEvent(e.id)); // the treat has its own card
   return `<h2 class="sec">Today’s schedule<a class="more" href="#calendar">Calendar ${ic('right')}</a></h2>
     ${evs.length ? `<section class="card evlist">${scheduleList(evs)}</section>` : '<div class="card empty-sm">No events on your calendar today.</div>'}`;
 }
@@ -75,6 +77,7 @@ export function vToday() {
   const name = (S.name || google.user()?.first || '').trim();
   return `${app.header(`${hi}${name ? `, ${name}` : ''}`, { eyebrow: now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) })}
     ${connectNote()}${welcome()}${installCard()}
+    ${treatCard()}
     ${carryCard()}
     ${dailiesCard()}
     ${dueSection()}
@@ -93,5 +96,6 @@ export const newMenuItems = () => [
   { label: 'Test or quiz', icon: 'note', fn: () => editTask(null, { type: 'test' }) },
   { label: 'To-do', icon: 'tasks', fn: () => editTask(null, { type: 'todo' }) },
   { label: 'School event', icon: 'cap', fn: () => editTask(null, { type: 'event' }) },
+  { label: 'Treat to look forward to', icon: 'star', fn: () => { const t = today(); editTreat(treatOn(t) ? addYmd(t, 1) : t); } },
   { label: 'Goal for today', icon: 'target', fn: () => { const i = document.getElementById('d-new'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => i.focus(), 300); } } },
 ];

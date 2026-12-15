@@ -97,31 +97,40 @@ const hooks = new Set();
 export const onConnected = f => hooks.add(f);
 
 function nativeAuth(interactive) {
-  if (inflight) return inflight;
-  inflight = (async () => {
+  // A quiet refresh can share a request that's already running. A tap on Connect always starts a new
+  // one: if an earlier attempt never came back, it must not swallow this one.
+  if (inflight && !interactive) return inflight;
+  const p = (async () => {
     const r = await native.call('auth', { interactive }, interactive ? 600000 : 30000);
-    inflight = null;
-    if (r.error || !r.token) {
-      if (!interactive && r.error === 'consent_required' && auth) { auth.blocked = true; write(); }
-      if (interactive) hooks.forEach(f => f({ error: r.error || 'error', detail: r.detail, pkg: r.pkg, sha1: r.sha1 }));
-      return false;
-    }
-    const granted = r.granted || [];
-    const wasFresh = !token();
-    auth = {
-      ...(auth || {}),
-      token: r.token,
-      // Play services hands out cached tokens; treat them as short-lived and refresh early.
-      exp: Date.now() + 25 * 60e3,
-      missing: granted.length ? SCOPES.filter(s => s.startsWith('https://') && !granted.includes(s)) : [],
-      blocked: false,
-    };
-    if (r.email && !auth.email) auth.email = r.email;
-    write();
-    hooks.forEach(f => f({ ok: true, interactive, wasFresh }));
-    return true;
+    if (inflight === p) inflight = null;
+    return nativeResult(r, interactive);
   })();
-  return inflight;
+  inflight = p;
+  return p;
+}
+// An answer that arrived after its request was given up on (or after the page reloaded) still counts.
+if (native.isNative) native.onEvent(m => { if (m.t === 'auth' && m.error !== 'consent_required') nativeResult(m, true); });
+
+function nativeResult(r, interactive) {
+  if (r.error || !r.token) {
+    if (!interactive && r.error === 'consent_required' && auth) { auth.blocked = true; write(); }
+    if (interactive) hooks.forEach(f => f({ error: r.error || 'error', detail: r.detail, pkg: r.pkg, sha1: r.sha1 }));
+    return false;
+  }
+  const granted = r.granted || [];
+  const wasFresh = !token();
+  auth = {
+    ...(auth || {}),
+    token: r.token,
+    // Play services hands out cached tokens; treat them as short-lived and refresh early.
+    exp: Date.now() + 25 * 60e3,
+    missing: granted.length ? SCOPES.filter(s => s.startsWith('https://') && !granted.includes(s)) : [],
+    blocked: false,
+  };
+  if (r.email && !auth.email) auth.email = r.email;
+  write();
+  hooks.forEach(f => f({ ok: true, interactive, wasFresh }));
+  return true;
 }
 if (native.isNative) {
   setInterval(() => { if (document.visibilityState === 'visible' && shouldRefreshSilently()) nativeAuth(false); }, 60e3);

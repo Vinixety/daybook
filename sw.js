@@ -1,11 +1,11 @@
 // Daybook service worker: loads instantly and works offline.
 // Bump VERSION whenever app files change so installed copies pick up the update.
-const VERSION = 'daybook-v4';
+const VERSION = 'daybook-v5';
 const FONTS = 'daybook-fonts';
 const SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'css/gym.css',
   'js/main.js', 'js/app.js', 'js/util.js', 'js/ui.js', 'js/store.js', 'js/google.js', 'js/sync.js', 'js/gcal.js',
-  'js/tasks.js', 'js/classes.js', 'js/goals.js', 'js/calendar.js', 'js/today.js', 'js/settings.js', 'js/gym.js', 'js/gym-data.js', 'js/native.js', 'js/signin-help.js',
+  'js/tasks.js', 'js/classes.js', 'js/goals.js', 'js/calendar.js', 'js/today.js', 'js/settings.js', 'js/gym.js', 'js/gym-data.js', 'js/native.js', 'js/signin-help.js', 'js/treats.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];
 

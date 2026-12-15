@@ -4,7 +4,7 @@ The Android app is the same Daybook, plus three **home-screen widgets**:
 
 | Widget | What it shows | What a tap does |
 |---|---|---|
-| **Today** | Today's goals, what's due (overdue, today, tomorrow) and, when the widget is tall enough, habits | Tap a circle to check it off. Tap the text to open that item. Tap **+** to add something |
+| **Today** | Today's treat, today's goals, what's due (overdue, today, tomorrow) and, when the widget is tall enough, habits | Tap a circle to check it off. Tap the text to open that item. Tap the treat to plan the week. Tap **+** to add something |
 | **Habits** | Each habit with today's status and streak | Tap to check in. For habits with an amount, like reading minutes, each tap adds one step |
 | **Next test** | Days until the next test, its class and date, and more tests if there's room | Opens the test |
 

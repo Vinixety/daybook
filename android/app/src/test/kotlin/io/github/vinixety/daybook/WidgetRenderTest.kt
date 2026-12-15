@@ -78,6 +78,7 @@ class WidgetRenderTest {
         for (i in 0..3) add("checks", """{"id":"jour:${d(-i.toLong())}","v":1,"u":1}""")
         add("checks", """{"id":"bio:${d(-1)}","v":1,"u":1}""")
         add("checks", """{"id":"bio:${d(-2)}","v":1,"u":1}""")
+        add("treats", """{"id":"treat-${d(0)}","date":"${d(0)}","title":"Avengers: Doomsday","time":"19:00","u":1}""")
         Planner.mergeIn(ctx, doc)
     }
 
@@ -111,7 +112,7 @@ class WidgetRenderTest {
 
     private fun shots(suffix: String) {
         val today = render(StaticTodayWidget(), "today$suffix", 330, 330)
-        listOf("Today", "Clean room", "Worksheet 5.2", "Return library book", "Gatsby essay draft").forEach { assertTrue("today widget missing $it\n$today", today.contains(it)) }
+        listOf("Today", "Avengers: Doomsday", "Clean room", "Worksheet 5.2", "Return library book", "Gatsby essay draft").forEach { assertTrue("today widget missing $it\n$today", today.contains(it)) }
         assertTrue(today, today.contains("Overdue"))
         val small = render(StaticTodayWidget(), "today-small$suffix", 330, 170)
         assertTrue(small, small.contains("Worksheet 5.2"))

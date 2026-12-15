@@ -11,7 +11,7 @@ import org.json.JSONObject
  * These rules mirror js/store.js: keep them in step.
  */
 object Doc {
-    val COLS = listOf("items", "classes", "habits", "checks", "dailies", "goals", "reminders")
+    val COLS = listOf("items", "classes", "habits", "checks", "dailies", "goals", "reminders", "treats")
     private const val DAY = 86_400_000L
     private const val TOMBSTONE_DAYS = 120
 
@@ -66,6 +66,8 @@ object Doc {
             }
             out.put(c, JSONArray(m.values))
         }
+        // Anything newer versions add at the top level survives a merge here too.
+        for (k in b.keys()) if (!out.has(k)) out.put(k, b.get(k))
         out.put("updated", maxOf(a.optLong("updated", 0), b.optLong("updated", 0)))
         return normalize(out, now)
     }

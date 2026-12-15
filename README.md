@@ -6,7 +6,7 @@ The app has five tabs:
 
 | Tab | What's on it |
 |---|---|
-| **Today** | Greeting, today's goals (with carry-over from yesterday), what's due soon, habit check-ins, today's calendar, upcoming tests, and progress on big goals |
+| **Today** | Greeting, today's treat (something to look forward to), today's goals (with carry-over from yesterday), what's due soon, habit check-ins, today's calendar, upcoming tests, and progress on big goals |
 | **Tasks** | To-dos, homework, tests and school events. Views: All open, Today, Next 7 days, Overdue, No date, Done. Filter by type, class or priority, sort and group, and search |
 | **Calendar** | Month or agenda view of your Google Calendar, plus your dated tasks. Add, edit and delete events |
 | **Goals** | Big goals with steps or a number target, progress bars, target dates and linked habits, plus habits with streaks and an 18-week history |
@@ -33,6 +33,17 @@ Each item has:
 - Reminders disappear when the item is marked done.
 
 **Daily reminders** are repeating calendar events. "Study AP Biology" at 7 pm is set up already; you can change it in Settings.
+
+## Treats
+
+Something small to look forward to every day.
+
+- **Plan the week on Sunday.** Today shows a reminder to plan on Sundays, and a "Plan this week's treats" notification arrives at 6 pm. The planner shows Monday to Sunday with one treat a day. **Same as last week** copies last week's plan, and **Surprise me** fills empty days from his ideas list.
+- **Times fit his week.** Treats are after school (4:30 pm) on Tuesday and Thursday, after the gym on Monday and Friday (5:30 pm) and Wednesday (6 pm, after ASAs), and 3 pm at weekends. Gym days start as "Snack or reward drink", but he can pick anything.
+- **On his calendar.** Each treat goes on his Google Calendar with a notification at its time. Today's treat also shows at the top of the Today tab and on the Today widget.
+- **No streaks and no "missed" warnings, on purpose.** A treat that turns into a chore stops being something to look forward to.
+
+Times, gym days, the gym-day treat and the ideas list are in **Settings → Treats**.
 
 ## Sync
 

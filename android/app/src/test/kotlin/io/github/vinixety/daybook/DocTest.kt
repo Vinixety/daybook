@@ -58,6 +58,7 @@ class DocTest {
             val exp = c.getJSONObject("expected")
             assertEquals("case $i settings", exp.getLong("settings_u"), m.getJSONObject("settings").getLong("u"))
             assertEquals("case $i updated", exp.getLong("updated"), m.getLong("updated"))
+            assertEquals("case $i extra", exp.opt("extra").takeIf { it != JSONObject.NULL }, m.opt("extra"))
             for (col in Doc.COLS) {
                 val want = exp.getJSONObject(col)
                 val got = m.getJSONArray(col)

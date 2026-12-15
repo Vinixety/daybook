@@ -105,6 +105,10 @@ fun TodayContent(m: Model.Today, scroll: Boolean = true) {
                 AddButton(ctx)
             }
             Spacer(GlanceModifier.height(4.dp))
+            if (m.ready && m.treat != null && size.height >= 140.dp) {
+                TreatStrip(m.treat)
+                Spacer(GlanceModifier.height(2.dp))
+            }
             if (!m.ready) {
                 Empty("Open Daybook and sign in to see your day here.", "Open Daybook", open(ctx, "#today"))
                 return@Column
@@ -166,6 +170,28 @@ fun HabitLine(h: Model.Habit) {
             RowText(h.name, h.status, false, modifier = GlanceModifier.defaultWeight())
             Streak(h.streak)
             Spacer(GlanceModifier.width(6.dp))
+        }
+    }
+}
+
+/** Something to look forward to, under the header. Opens the week of treats. */
+@Composable
+fun TreatStrip(t: Model.Treat) {
+    val ctx = LocalContext.current
+    Row(
+        GlanceModifier.fillMaxWidth().padding(end = 4.dp, top = 2.dp, bottom = 2.dp).clickable(open(ctx, "#treats")),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            GlanceModifier.fillMaxWidth().background(Palette.treatBg).cornerRadius(10.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("🎉", style = TextStyle(fontSize = 16.sp))
+            Spacer(GlanceModifier.width(8.dp))
+            Column(GlanceModifier.defaultWeight()) {
+                Text(t.title, style = TextStyle(color = Palette.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                if (t.label.isNotEmpty()) Text(t.label, style = TextStyle(color = Palette.mute, fontSize = 11.5.sp), maxLines = 1)
+            }
         }
     }
 }
