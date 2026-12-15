@@ -53,8 +53,8 @@ Checks made on a widget are saved on the phone straight away, and sync to Drive 
 
 | What happens | What to do |
 |---|---|
-| "Google sign-in isn't set up for the Android app yet" | Step 1 hasn't been done, or the package name or SHA-1 has a typo. Fix it, wait a few minutes and try again. |
-| `access_denied` | His Gmail isn't on the **Test users** list (see [SETUP.md](SETUP.md)). |
+| "Google sign-in didn't finish" (app 1.0.0 said "error 8") | Google's sign-in screen closed without signing in. The app explains what each case means. Usually one of these: <br>• Google said **"Google hasn't verified this app"** and **Back to safety** was tapped. Tap **Continue** instead; it's your own app. <br>• Google said **"Access blocked"**: his Gmail isn't on the **Test users** list (see [SETUP.md](SETUP.md)). <br>• Google showed an error or closed straight away: step 1 hasn't been done, has a typo, or is too new. A new client can take from a few minutes to a few hours to start working. |
+| "Google doesn't recognise the app yet" | Step 1 hasn't been done, or the package name or SHA-1 has a typo. Fix it, wait a few minutes and try again. |
 | Google asks him to sign in again about once a week | See "Optional: stop the weekly sign-in" in [SETUP.md](SETUP.md). |
 | A widget says "Open Daybook and sign in" | Open the app once and sign in. |
 | Widgets fall behind | Settings → Apps → Daybook → **App battery usage**, then allow background usage and choose **Unrestricted**. |

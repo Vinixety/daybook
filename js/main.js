@@ -10,6 +10,7 @@ import * as todayV from './today.js';
 import * as settings from './settings.js';
 import * as classes from './classes.js';
 import * as native from './native.js';
+import { signInProblem } from './signin-help.js';
 import { app } from './app.js';
 import { $, $$, esc, ic, today, debounce } from './util.js';
 import { closeAllSheets, anySheet, menu, toast } from './ui.js';
@@ -165,12 +166,7 @@ async function boot() {
     publishNative();
     native.onEvent(m => { if (m.t === 'changed') pullNative(); });
     google.onConnected(async e => {
-      if (e.error) {
-        toast(e.error === 'access_denied' ? 'Google sign-in was cancelled'
-          : e.error === 'developer_error' ? 'Google sign-in isn’t set up for the Android app yet (see ANDROID.md)'
-          : `Google sign-in failed (${e.error})`);
-        return;
-      }
+      if (e.error) return signInProblem(e, () => google.connect());
       if (e.interactive || !google.user()?.email) await google.loadProfile();
       if (e.interactive) toast('Google connected');
       if (e.interactive || e.wasFresh) { sync.run(); renderSoon(); }

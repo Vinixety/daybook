@@ -93,7 +93,7 @@ export function handleRedirect() {
 // ---------- inside the Android app ----------
 let inflight = null;
 const hooks = new Set();
-// Called after the app signs in: { ok, interactive, wasFresh } or { error }.
+// Called after the app signs in: { ok, interactive, wasFresh } or { error, detail, pkg, sha1 }.
 export const onConnected = f => hooks.add(f);
 
 function nativeAuth(interactive) {
@@ -103,7 +103,7 @@ function nativeAuth(interactive) {
     inflight = null;
     if (r.error || !r.token) {
       if (!interactive && r.error === 'consent_required' && auth) { auth.blocked = true; write(); }
-      if (interactive) hooks.forEach(f => f({ error: r.error || 'error' }));
+      if (interactive) hooks.forEach(f => f({ error: r.error || 'error', detail: r.detail, pkg: r.pkg, sha1: r.sha1 }));
       return false;
     }
     const granted = r.granted || [];

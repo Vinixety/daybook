@@ -3,10 +3,13 @@ package io.github.vinixety.daybook
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
@@ -31,8 +34,6 @@ import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.ApiException
 import io.github.vinixety.daybook.data.Planner
 import io.github.vinixety.daybook.sync.Auth
 import io.github.vinixety.daybook.sync.Drive
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import kotlin.math.max
 
 /**
@@ -62,14 +64,10 @@ class MainActivity : ComponentActivity() {
     private val authLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         val id = authId ?: return@registerForActivityResult
         authId = null
-        try {
-            val r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(res.data)
-            when (val a = Auth.fromResult(r)) {
-                is Auth.Result.Token -> deliverToken(id, a)
-                else -> send(msg("auth", id).put("error", "access_denied"))
-            }
-        } catch (e: ApiException) {
-            send(msg("auth", id).put("error", if (e.statusCode == 16 /* CANCELED */) "access_denied" else authError(e)))
+        when (val a = Auth.fromIntent(this, res.resultCode, res.data)) {
+            is Auth.Result.Token -> deliverToken(id, a)
+            is Auth.Result.Failed -> authFailed(id, a)
+            is Auth.Result.NeedsUser -> authFailed(id, Auth.Result.Failed("no_token", "asked again"))
         }
     }
 
@@ -199,7 +197,7 @@ class MainActivity : ComponentActivity() {
         val o = runCatching { JSONObject(m.data ?: return) }.getOrNull() ?: return
         val id = o.optString("id", "")
         when (o.optString("t")) {
-            "hello" -> send(msg("hello", id).put("version", BuildConfig.VERSION_NAME).put("signedIn", Auth.signedIn(this)).put("email", Auth.email(this) ?: ""))
+            "hello" -> send(msg("hello", id).put("version", BuildConfig.VERSION_NAME).put("sha1", signingSha1()).put("signedIn", Auth.signedIn(this)).put("email", Auth.email(this) ?: ""))
             "auth" -> authorize(id, o.optBoolean("interactive", false))
             "clear" -> o.optString("token").takeIf { it.isNotEmpty() }?.let { t -> lifecycleScope.launch { Auth.clear(this@MainActivity, t); send(msg("clear", id)) } }
             "signout" -> lifecycleScope.launch {
@@ -235,7 +233,7 @@ class MainActivity : ComponentActivity() {
                         authId = id
                         authLauncher.launch(IntentSenderRequest.Builder(r.intent.intentSender).build())
                     } else send(msg("auth", id).put("error", "consent_required"))
-                is Auth.Result.Failed -> send(msg("auth", id).put("error", r.message))
+                is Auth.Result.Failed -> authFailed(id, r)
             }
         }
     }
@@ -253,11 +251,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun authError(e: ApiException) = when (e.statusCode) {
-        10 -> "developer_error" // the Android OAuth client is missing or its SHA-1 doesn't match
-        7 -> "network"
-        else -> "error_${e.statusCode}"
+    /** The page explains the error; the package name and SHA-1 are what Google Cloud's Android client needs. */
+    private fun authFailed(id: String, f: Auth.Result.Failed) {
+        Log.w("Daybook", "Google sign-in failed: ${f.code} (${f.detail})")
+        send(msg("auth", id).put("error", f.code).put("detail", f.detail).put("pkg", packageName).put("sha1", signingSha1()))
     }
+
+    private fun signingSha1(): String = runCatching {
+        val sigs = if (Build.VERSION.SDK_INT >= 28) {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        MessageDigest.getInstance("SHA-1").digest(sigs!![0].toByteArray()).joinToString(":") { "%02X".format(it) }
+    }.getOrDefault("")
 
     private fun save(id: String, name: String, mime: String, data: String) {
         saveJob = Triple(id, data, mime)

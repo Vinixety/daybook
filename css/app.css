@@ -548,3 +548,8 @@ body.wo-open #fab { display: none; }
 /* "Get the Android app" box in Settings (shown in Chrome on Android) */
 .note-box { background: var(--accent-bg); border-radius: 10px; padding: 12px 14px; margin: 2px 0 12px; }
 .note-box p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
+.note-box.ids { margin: 8px 0 2px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.help-list { margin: 12px 0 0; padding-left: 18px; }
+.help-list li { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.help-list li > strong:first-child { display: block; }
+.help-p { font-size: 14px; line-height: 1.45; margin-top: 10px; }
