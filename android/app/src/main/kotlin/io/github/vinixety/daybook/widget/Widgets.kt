@@ -1,6 +1,8 @@
 package io.github.vinixety.daybook.widget
 
 import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,7 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.color.ColorProvider
 import io.github.vinixety.daybook.AppState
 import io.github.vinixety.daybook.MainActivity
@@ -51,14 +55,33 @@ object Palette {
 }
 
 object Widgets {
+    /** Each kind of widget: the receiver the home screen knows it by, and the design it draws. */
+    private val kinds: List<Pair<Class<out GlanceAppWidgetReceiver>, () -> GlanceAppWidget>> = listOf(
+        TodayWidgetReceiver::class.java to ::TodayWidget,
+        HabitsWidgetReceiver::class.java to ::HabitsWidget,
+        TestWidgetReceiver::class.java to ::TestWidget,
+    )
+
     /** Redraw every Daybook widget on the home screen. */
     fun refresh(ctx: Context) {
         val app = ctx.applicationContext
         Planner.bump()
-        AppState.scope.launch {
-            runCatching { TodayWidget().updateAll(app) }
-            runCatching { HabitsWidget().updateAll(app) }
-            runCatching { TestWidget().updateAll(app) }
+        AppState.scope.launch { redraw(app) }
+    }
+
+    /**
+     * Redraws each placed widget with its own design. Widgets are looked up through their receiver
+     * rather than Glance's updateAll, which goes by class name and so drew every widget with every
+     * design when R8 merged the classes (1.0.0–1.0.2).
+     */
+    suspend fun redraw(app: Context) {
+        val awm = AppWidgetManager.getInstance(app)
+        val glance = GlanceAppWidgetManager(app)
+        for ((receiver, design) in kinds) {
+            val ids = runCatching { awm.getAppWidgetIds(ComponentName(app, receiver)) }.getOrNull()
+            if (ids == null || ids.isEmpty()) continue
+            val widget = design()
+            for (id in ids) runCatching { widget.update(app, glance.getGlanceIdBy(id)) }
         }
     }
 

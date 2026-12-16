@@ -42,7 +42,7 @@ If he installed the website version from Chrome before, open it once while onlin
 ## 3. Add the widgets
 
 1. Touch and hold an empty spot on the home screen and tap **Widgets**.
-2. Scroll to **Daybook** and pick **Today**, **Habits** or **Next test**.
+2. Scroll to **Daybook** and pick **Today** (a list: today's goals, what's due and habits), **Habits** (habit tiles) or **Next test**.
 3. Drag it into place. To resize it, touch and hold the widget and drag the handles. The Today widget shows habits once it's tall enough.
 
 Checks made on a widget are saved on the phone straight away, and sync to Drive a few seconds later when there's a connection. The widgets refresh every half hour, at midnight, and whenever something changes in the app.
@@ -57,6 +57,7 @@ Checks made on a widget are saved on the phone straight away, and sync to Drive 
 | "Google doesn't recognise the app yet" | Step 1 hasn't been done, or the package name or SHA-1 has a typo. Fix it, wait a few minutes and try again. |
 | Google asks him to sign in again about once a week | See "Optional: stop the weekly sign-in" in [SETUP.md](SETUP.md). |
 | A widget says "Open Daybook and sign in" | Open the app once and sign in. |
+| A widget keeps switching between the list and the habit tiles (app 1.0.2 and earlier) | Install the latest app over the top. The widget then keeps its own layout. If it shows the tiles, it's the **Habits** widget. For the list, touch and hold it → **Remove**, then add the **Today** widget (step 3). |
 | Widgets fall behind | Settings → Apps → Daybook → **App battery usage**, then allow background usage and choose **Unrestricted**. |
 | Android refuses to install it because the developer isn't verified | Google is phasing in developer verification for apps installed outside the Play Store. If it reaches your country, the app's package name and signing key have to be registered with a (free) Android developer account first. |
 

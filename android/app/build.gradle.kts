@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.vinixety.daybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
         buildConfigField("String", "WEB_URL", "\"https://vinixety.github.io/daybook/\"")
         buildConfigField("String", "WEB_ORIGIN", "\"https://vinixety.github.io\"")
     }
@@ -90,4 +90,17 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.glance:glance-appwidget-testing:1.1.1")
+}
+
+// Each widget must stay its own class after R8 (see proguard-rules.pro): fail the release build if not.
+tasks.matching { it.name == "minifyReleaseWithR8" }.configureEach {
+    doLast {
+        val mapping = outputs.files.files.firstOrNull { it.name == "mapping.txt" && it.isFile }
+            ?: throw GradleException("R8 wrote no mapping.txt, so the widget classes can't be checked.")
+        val lines = mapping.readLines().toSet()
+        for (w in listOf("TodayWidget", "HabitsWidget", "TestWidget")) {
+            val cls = "io.github.vinixety.daybook.widget.$w"
+            if ("$cls -> $cls:" !in lines) throw GradleException("R8 renamed or merged $cls; the widgets would mix up their layouts.")
+        }
+    }
 }
